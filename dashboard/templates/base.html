@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}JobHunterAI - Painel de Controle{% endblock %}</title>
+    <!-- Importar estilo premium -->
+    <link rel="stylesheet" href="/static/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho Principal -->
+        <header>
+            <a href="/" style="text-decoration: none; color: inherit;">
+                <div class="logo">
+                    <div class="logo-icon">JH</div>
+                    <div class="logo-text">
+                        <h1>JobHunterAI</h1>
+                        <p>Automação & Customização de Candidaturas</p>
+                    </div>
+                </div>
+            </a>
+            <div class="header-actions">
+                <a href="/" class="btn btn-secondary">Painel Principal</a>
+            </div>
+        </header>
+
+        <!-- Conteúdo Injetado -->
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer style="margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--panel-border); text-align: center; font-size: 0.8rem; color: var(--text-secondary);">
+            <p>JobHunterAI &copy; 2026. Desenvolvido para Matheus Henrique Campos.</p>
+        </footer>
+    </div>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

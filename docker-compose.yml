@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: jobhunter_db
+    restart: always
+    environment:
+      POSTGRES_USER: jobhunter
+      POSTGRES_PASSWORD: jobhunter_password
+      POSTGRES_DB: jobhunter_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: jobhunter_app
+    restart: always
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - playwright_data:/root/.local/share/playwright
+      - cv_data:/app/data/cvs
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://jobhunter:jobhunter_password@db:5432/jobhunter_db
+      - PYTHONUNBUFFERED=1
+
+volumes:
+  postgres_data:
+  playwright_data:
+  cv_data:

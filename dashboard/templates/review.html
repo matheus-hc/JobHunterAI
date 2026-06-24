@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Revisão - {{ job.title }} na {{ job.company }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <a href="/" style="color: var(--text-secondary); text-decoration: none; font-size: 0.9rem;">&larr; Voltar para o Painel</a>
+</div>
+
+<!-- Título da Vaga -->
+<div class="panel" style="padding: 1.5rem; margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <span class="badge badge-platform" style="margin-bottom: 0.5rem;">{{ job.platform }}</span>
+            <h1 style="font-size: 1.75rem; margin-bottom: 0.25rem;">{{ job.title }}</h1>
+            <p style="color: var(--text-secondary);">Empresa: <strong>{{ job.company }}</strong> | Local: {{ job.location or "Não informado" }}</p>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.25rem; text-transform: uppercase;">Aderência de IA</div>
+            {% if job.alignment_score >= 80 %}
+                <span class="score-badge score-high" style="width: 50px; height: 50px; font-size: 1.15rem;">{{ job.alignment_score }}%</span>
+            {% elif job.alignment_score >= 65 %}
+                <span class="score-badge score-medium" style="width: 50px; height: 50px; font-size: 1.15rem;">{{ job.alignment_score }}%</span>
+            {% else %}
+                <span class="score-badge score-low" style="width: 50px; height: 50px; font-size: 1.15rem;">{{ job.alignment_score }}%</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="review-grid">
+    <!-- COLUNA DA ESQUERDA: AVALIAÇÃO DE IA E TEXTOS -->
+    <div class="review-section">
+        <!-- Justificativa da IA -->
+        <div class="panel" style="margin-bottom: 0;">
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 0.5rem;">
+                🧠 Justificativa do Alinhamento
+            </h3>
+            <p style="font-size: 0.95rem; color: var(--text-primary); line-height: 1.6; white-space: pre-line;">
+                {{ job.alignment_rationale }}
+            </p>
+        </div>
+
+        <!-- Currículo PDF Gerado -->
+        <div class="panel" style="margin-bottom: 0; background: linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(26, 21, 40, 0.55) 100%);">
+            <h3 style="margin-bottom: 0.75rem;">📄 Currículo Customizado (ATS-friendly)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+                A IA reestruturou o seu currículo destacando as tecnologias exigidas para esta vaga. O arquivo PDF foi gerado no formato minimalista.
+            </p>
+            <a href="/jobs/{{ job.id }}/cv.pdf" target="_blank" class="btn btn-secondary" style="width: 100%; justify-content: center; border-color: rgba(124, 58, 237, 0.3); color: #D8B4FE;">
+                🔍 Visualizar Currículo PDF
+            </a>
+        </div>
+
+        <!-- Formulário L1: Salvar Edições de Textos -->
+        <form action="/jobs/{{ job.id }}/save-review" method="post" id="review-form">
+            <div class="panel" style="margin-bottom: 0;">
+                <h3 style="margin-bottom: 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 0.5rem;">
+                    ✉️ Carta de Apresentação Personalizada
+                </h3>
+                <div class="form-group">
+                    <textarea name="cover_letter" class="form-control-input" style="min-height: 260px; font-size: 0.9rem; line-height: 1.5;">{{ application.customized_cover_letter }}</textarea>
+                </div>
+            </div>
+    </div>
+
+    <!-- COLUNA DA DIREITA: FORMULÁRIOS DINÂMICOS (NÍVEL 2) -->
+    <div class="review-section">
+        <div class="panel" style="margin-bottom: 0;">
+            <h3 style="margin-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 0.5rem;">
+                📋 Respostas Dinâmicas do Formulário (Nível 2)
+            </h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                Valores gerados pela IA com base nas suas diretrizes. Perguntas marcadas como <strong style="color: #F87171;">Low</strong> ou <strong style="color: #FBBF24;">Medium</strong> exigem sua atenção antes do envio.
+            </p>
+
+            {% if application.form_answers_json %}
+                {% for key, val in application.form_answers_json.items() %}
+                    <div class="form-group" style="margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <label style="color: white; font-weight: 600;">{{ key }}</label>
+                            <span class="confidence-box confidence-{{ val.confidence }}">
+                                Confiança: {{ val.confidence }}
+                            </span>
+                        </div>
+                        <textarea name="question_{{ key }}" class="form-control-input" style="min-height: 80px;">{{ val.answer }}</textarea>
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem; font-style: italic;">
+                            Motivo: {{ val.rationale }}
+                        </p>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">Nenhuma pergunta adicional foi mapeada ou gerada.</p>
+            {% endif %}
+        </div>
+
+        <!-- Seção de Envio / Ação Final -->
+        <div class="panel" style="margin-bottom: 0; display: flex; flex-direction: column; gap: 1rem; border-color: rgba(16, 185, 129, 0.2);">
+            <h3 style="margin-bottom: 0.25rem;">Fluxo de Candidatura</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                Status Atual: <span class="badge badge-status badge-status-{{ job.status }}">{{ job.status }}</span>
+            </p>
+
+            <!-- Ações -->
+            <button type="submit" form="review-form" class="btn btn-primary" style="justify-content: center; width: 100%;">
+                💾 Salvar e Aprovar Dados (Nível 1)
+            </button>
+        </form>
+
+        {% if job.status == 'approved_l1' %}
+            <form action="/jobs/{{ job.id }}/apply" method="post" style="margin-top: 0.5rem;">
+                <button type="submit" class="btn btn-secondary" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: white; border: none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);">
+                    🚀 Iniciar Preenchimento Playwright (Nível 2)
+                </button>
+            </form>
+        {% else %}
+            <div style="font-size: 0.8rem; color: var(--text-secondary); text-align: center; font-style: italic;">
+                * Salve e Aprobe os dados para liberar a automação Playwright.
+            </div>
+        {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

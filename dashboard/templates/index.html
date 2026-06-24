@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Painel Principal - JobHunterAI{% endblock %}
+
+{% block content %}
+<!-- Barra de Status de Execução -->
+{% if global_status.scrapers_running or global_status.analysis_running %}
+<div class="alert-bar">
+    <div class="alert-info">
+        <div class="pulse-dot"></div>
+        <span><strong>Status:</strong> {{ global_status.message }}</span>
+    </div>
+</div>
+{% elif global_status.message %}
+<div class="alert-bar" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.2);">
+    <div class="alert-info">
+        <span style="color: #34D399;"><strong>Aviso:</strong> {{ global_status.message }}</span>
+    </div>
+</div>
+{% endif %}
+
+<!-- Grid de Métricas Rápidas -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-title">Vagas Encontradas</span>
+        <span class="stat-value">{{ stats.total }}</span>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--primary);">
+        <span class="stat-title">Aguardando Revisão</span>
+        <span class="stat-value">{{ stats.analyzed }}</span>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--warning);">
+        <span class="stat-title">Aprovadas (Nível 1)</span>
+        <span class="stat-value">{{ stats.approved }}</span>
+    </div>
+    <div class="stat-card" style="border-left: 3px solid var(--success);">
+        <span class="stat-title">Candidatadas</span>
+        <span class="stat-value">{{ stats.applied }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-title">Ignoradas</span>
+        <span class="stat-value">{{ stats.skipped }}</span>
+    </div>
+</div>
+
+<!-- Painel de Ações de Automação -->
+<div class="panel" style="padding: 1.5rem;">
+    <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <div>
+            <h3 style="font-size: 1.15rem; margin-bottom: 0.25rem;">Ações de Controle</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+                Última Coleta: {{ global_status.scrapers_last_run or "Nunca rodou" }} | 
+                Última Análise: {{ global_status.analysis_last_run or "Nunca rodou" }}
+            </p>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+            <form action="/run-scrapers" method="post">
+                <button type="submit" class="btn btn-secondary" {% if global_status.scrapers_running %}disabled{% endif %}>
+                    🚀 Iniciar Coleta (Scrapers)
+                </button>
+            </form>
+            <form action="/run-analysis" method="post">
+                <button type="submit" class="btn btn-primary" {% if global_status.analysis_running or global_status.scrapers_running %}disabled{% endif %}>
+                    🧠 Executar Análise de IA
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Listagem Principal de Vagas -->
+<div class="panel">
+    <div class="panel-header">
+        <h2>Feed de Oportunidades</h2>
+        <span style="font-size: 0.85rem; color: var(--text-secondary);">Ordenado por Aderência</span>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Vaga / Empresa</th>
+                    <th>Plataforma</th>
+                    <th>Localização</th>
+                    <th style="text-align: center;">Aderência</th>
+                    <th>Status</th>
+                    <th style="text-align: right; width: 25%;">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if jobs %}
+                    {% for job in jobs %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600; color: white;">
+                                    <a href="{{ job.url }}" target="_blank" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                        {{ job.title }} <span style="font-size: 0.8rem; color: var(--text-secondary);">🔗</span>
+                                    </a>
+                                </div>
+                                <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                    {{ job.company }}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-platform">{{ job.platform }}</span>
+                            </td>
+                            <td>
+                                <span style="color: var(--text-secondary); font-size: 0.9rem;">
+                                    {{ job.location or "Não informado" }}
+                                </span>
+                            </td>
+                            <td style="text-align: center;">
+                                {% if job.alignment_score is not none %}
+                                    {% if job.alignment_score >= 80 %}
+                                        <span class="score-badge score-high">{{ job.alignment_score }}%</span>
+                                    {% elif job.alignment_score >= 65 %}
+                                        <span class="score-badge score-medium">{{ job.alignment_score }}%</span>
+                                    {% else %}
+                                        <span class="score-badge score-low">{{ job.alignment_score }}%</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span style="color: var(--text-secondary); font-size: 0.85rem;">Pendente</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge badge-status badge-status-{{ job.status }}">
+                                    {{ job.status }}
+                                </span>
+                            </td>
+                            <td style="text-align: right;">
+                                <div style="display: inline-flex; gap: 0.5rem; justify-content: flex-end;">
+                                    {% if job.status == 'analyzed' or job.status == 'approved_l1' %}
+                                        <a href="/jobs/{{ job.id }}/review" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                            ✏️ Revisar Vaga
+                                        </a>
+                                    {% endif %}
+                                    
+                                    {% if job.status != 'skipped' and job.status != 'applied' %}
+                                        <form action="/jobs/{{ job.id }}/skip" method="post" style="margin: 0;">
+                                            <button type="submit" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                                Ignorar
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                            Nenhuma vaga cadastrada. Clique em "Iniciar Coleta" para varrer os portais de emprego.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
