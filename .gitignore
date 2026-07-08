@@ -161,3 +161,8 @@ $RECYCLE.BIN/
 *.pdf
 playwright_sessions/
 cvs/
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
